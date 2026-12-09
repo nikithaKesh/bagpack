@@ -1,9 +1,9 @@
-const VERSION='bagpack-image-v3-20261019';
+const VERSION='bagpack-v10-secure';
 const APP_CACHE=`${VERSION}-app`;
 const PREVIEW_CACHE=`${VERSION}-previews`;
 const APP_SHELL=[
   './','./index.html','./styles.css','./app.js','./seed-data.js',
-  './js/config.js','./js/security.js','./js/backup.js','./js/ui.js','./js/pwa.js',
+  './js/secure-vault.js','./subcategory-rules.js','./js/config.js','./js/security.js','./js/backup.js','./js/ui.js','./js/pwa.js',
   './manifest.webmanifest','./favicon.ico','./favicon-32.png','./favicon-16.png','./icon-192.png','./icon-512.png'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(APP_CACHE).then(c=>c.addAll(APP_SHELL)).then(()=>self.skipWaiting())));
@@ -18,7 +18,7 @@ self.addEventListener('fetch',event=>{
     }));return;
   }
   if(url.origin===location.origin){
-    event.respondWith(fetch(req).then(res=>{if(res.ok){const copy=res.clone();caches.open(APP_CACHE).then(c=>c.put(req,copy))}return res}).catch(async()=>await caches.match(req)||await caches.match('./index.html')));return;
+    event.respondWith(caches.match(req).then(cached=>cached||fetch(req).then(res=>{const copy=res.clone();caches.open(APP_CACHE).then(c=>c.put(req,copy));return res}).catch(()=>caches.match('./index.html'))));return;
   }
   // Pinned CDN assets become available offline after first successful load.
   if(['cdn.jsdelivr.net','cdnjs.cloudflare.com'].includes(url.hostname)){

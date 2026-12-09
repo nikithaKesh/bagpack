@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="styles.css?v=image-v3">
+  <link rel="stylesheet" href="styles.css">
   <script>
     (()=>{try{const t=localStorage.getItem('bagpack-theme')||'dark';document.documentElement.dataset.theme=t;}catch{document.documentElement.dataset.theme='dark';}})();
   </script>
@@ -109,6 +109,7 @@
         <button class="nav-item" data-view="workbench"><svg class="icon"><use href="#i-tool"></use></svg><span>Workbench</span></button>
         <button class="nav-item" data-view="collections"><svg class="icon"><use href="#i-collection"></use></svg><span>Collections</span></button>
         <button class="nav-item" data-view="vault"><svg class="icon"><use href="#i-lock"></use></svg><span>Private Vault</span></button>
+        <button class="nav-item" data-view="secure"><svg class="icon"><use href="#i-lock"></use></svg><span>Secure Records</span></button>
         <button class="nav-item" data-view="notes"><svg class="icon"><use href="#i-note"></use></svg><span>Notes</span></button>
         <div class="nav-separator"></div>
         <button class="nav-item" data-view="duplicates"><svg class="icon"><use href="#i-copy"></use></svg><span>Duplicates</span> <b id="dupBadge">0</b></button>
@@ -263,6 +264,7 @@
       </section>
 
       
+      <section class="view" id="view-secure"><div class="page-head"><div><p class="eyebrow">ENCRYPTED LOCAL VAULT</p><h1>Secure Records</h1><p>Manage accounts, cards, documents, passwords and security tasks.</p></div></div><div id="secureVault"></div></section>
       <section class="view" id="view-notes">
         <div class="page-head compact-head">
           <div><p class="eyebrow">WRITING SPACE</p><h1>Notes</h1><p>Write, paste, collect snippets, or bulk-import text and Markdown files.</p></div>
@@ -445,7 +447,6 @@
         </label>
         <label>Tags<input id="linkTags" type="text" placeholder="design, 3d, reference"></label>
       </div>
-      <label>Custom cover image<div class="profile-upload-row"><div id="linkCoverPreview" class="profile-upload-preview"><span>Cover</span></div><div class="profile-upload-copy"><input id="linkCoverImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><small>Use your own cover instead of an external website screenshot.</small></div></div></label>
       <label>Notes<textarea id="linkNote" rows="3" placeholder="Why did you save this? Usage notes, reminders, context…"></textarea></label>
       <div class="dialog-actions"><button type="button" class="secondary close-dialog icon-cancel" aria-label="Cancel and close"><svg class="icon"><use href="#i-close"></use></svg></button><button id="saveLinkBtn" type="submit" class="primary" disabled>Save unique link</button></div>
     </form>
@@ -576,7 +577,7 @@
           </div>
         </label>
         <label>Cover image URL<input id="editCoverUrl" type="url" placeholder="Optional custom cover image"></label>
-        <label>Cover image<div class="profile-upload-row compact-upload"><div id="editProfilePreview" class="profile-upload-preview"><span>Photo</span></div><div class="profile-upload-copy"><input id="editProfileImage" type="file" accept="image/*"><small>Choose an image for this card. The preview updates immediately; Save changes applies it.</small></div></div></label>
+        <label>Profile picture / account cover<div class="profile-upload-row compact-upload"><div id="editProfilePreview" class="profile-upload-preview"><span>Photo</span></div><div class="profile-upload-copy"><input id="editProfileImage" type="file" accept="image/*"><small>For account records, this image becomes the profile-style card cover.</small></div></div></label>
       </div>
       <label>Collections<select id="editCollections" multiple size="4"></select></label>
       <label class="switch-row"><input id="editPinned" type="checkbox"> Pin to Workbench</label>
@@ -593,9 +594,10 @@
   <script src="js/security.js"></script>
   <script src="seed-data.js"></script>
   <script src="subcategory-rules.js"></script>
-  <script src="app.js?v=image-v3"></script>
+  <script src="app.js"></script>
   <script src="js/backup.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/pwa.js"></script>
+  <script src="js/secure-vault.js"></script>
 </body>
 </html>

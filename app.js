@@ -19,8 +19,6 @@ let libraryPage=1, lastLibraryPageItems=[];
 const LIBRARY_PAGE_SIZE=BAGPACK_CONFIG.PAGE_SIZE;
 let supabaseClient=null, supabaseConfig={url:BAGPACK_CONFIG.SUPABASE.url,anonKey:BAGPACK_CONFIG.SUPABASE.publishableKey};
 let bulkCandidates=[];
-let dataHydrated=false;
-let hydrationPromise=null;
 
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const notificationIcons={
@@ -42,25 +40,14 @@ function notify(message,type='info',title=''){
  setTimeout(remove,type==='error'?6500:4200);
 }
 const toast=(m)=>notify(m,'success');
-// Keep large image bytes only in IndexedDB; localStorage is a small fallback cache.
-function cacheLightweightState(){
- const lightweight=items.map(i=>({...i,coverUrl:/^data:image\//i.test(i.coverUrl||'')?'':i.coverUrl}));
- try{localStorage.setItem(LS_ITEMS,JSON.stringify(lightweight))}catch(err){
-   // A full browser storage area must never block IndexedDB writes.
-   try{localStorage.removeItem(LS_ITEMS)}catch{}
- }
- for(const [key,value] of [[LS_CATS,categories],[LS_COLLECTIONS,collections],[LS_NOTES,notes]]){
-   try{localStorage.setItem(key,JSON.stringify(value))}catch{}
- }
-}
-async function save(){
- if(!dataHydrated && hydrationPromise)await hydrationPromise;
- cacheLightweightState();
- await dbPut('items',items);
- await Promise.all([dbPut('categories',categories),dbPut('collections',collections),dbPut('notes',notes)]);
+function save(){
+ localStorage.setItem(LS_ITEMS,JSON.stringify(items));
+ localStorage.setItem(LS_CATS,JSON.stringify(categories));
+ localStorage.setItem(LS_COLLECTIONS,JSON.stringify(collections));
+ localStorage.setItem(LS_NOTES,JSON.stringify(notes));
+ dbPut('items',items);dbPut('categories',categories);dbPut('collections',collections);dbPut('notes',notes);
  scheduleCloudSync();
 }
-
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function canon(raw){
   try{
@@ -257,7 +244,7 @@ function openDatabase(){
 }
 async function dbPut(key,value){
  try{const db=await openDatabase();if(!db)return;await new Promise((res,rej)=>{const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(value,key);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)});const s=$('#dbStatus');if(s)s.textContent='IndexedDB · saved';}
- catch(e){const s=$('#dbStatus');if(s)s.textContent='Storage failed';throw e;}
+ catch(e){const s=$('#dbStatus');if(s)s.textContent='Storage fallback';}
 }
 async function dbGet(key){
  try{const db=await openDatabase();if(!db)return null;return await new Promise((res,rej)=>{const tx=db.transaction(DB_STORE,'readonly');const r=tx.objectStore(DB_STORE).get(key);r.onsuccess=()=>res(r.result??null);r.onerror=()=>rej(r.error)});}catch{return null}
@@ -274,9 +261,9 @@ async function hydrateDatabase(){
    if(Array.isArray(dbCats)&&dbCats.length)categories=dbCats;
    if(Array.isArray(dbCols))collections=dbCols;
    if(Array.isArray(dbNotes))notes=dbNotes;
-   cacheLightweightState();renderAll();
+   localStorage.setItem(LS_ITEMS,JSON.stringify(items));localStorage.setItem(LS_CATS,JSON.stringify(categories));localStorage.setItem(LS_COLLECTIONS,JSON.stringify(collections));
+ localStorage.setItem(LS_NOTES,JSON.stringify(notes));renderAll();
  } else {await dbPut('items',items);await dbPut('categories',categories);await dbPut('collections',collections);await dbPut('notes',notes);}
- dataHydrated=true;
  const s=$('#dbStatus');if(s)s.textContent='IndexedDB · active';
 }
 
@@ -411,7 +398,7 @@ function renderLibraryPagination(totalPages,totalFiltered){
 function accountCoverMarkup(item){
  const b=brandFor(item);
  const hasPhoto=!!(item.coverUrl && (/^data:image\//.test(item.coverUrl)||/^https?:\/\//.test(item.coverUrl)));
- const photo=hasPhoto?`<img class="account-profile-cover" src="${esc(item.coverUrl)}" alt="" loading="lazy" onerror="this.hidden=true">`:'';
+ const photo=hasPhoto?`<img class="account-profile-cover" src="${esc(item.coverUrl)}" alt="" loading="lazy" onerror="this.remove()">`:'';
  const name=(item.title||b.label||'Account');
  const summaryRaw=(item.note||`Official ${b.label||b.key} profile`).split('·').pop().trim();
  const summary=summaryRaw||`Official ${b.label||b.key} profile`;
@@ -655,84 +642,32 @@ function checkLink(url, box, saveBtn, categoryEl, titleEl){
 }
 let linkTimer;
 $('#linkUrl').addEventListener('input',e=>{clearTimeout(linkTimer);const v=e.target.value.trim();$('#linkCheck').className='check-box idle';$('#linkCheck').textContent='Checking…';$('#saveLinkBtn').disabled=true;$('#suggestionBox').classList.add('hidden');if(!v){$('#linkCheck').textContent='Paste a URL to check the library.';return}linkTimer=setTimeout(()=>checkLink(v,$('#linkCheck'),$('#saveLinkBtn'),$('#linkCategory'),$('#linkTitle')),180)});
-$('#linkForm').addEventListener('submit',async e=>{e.preventDefault();const url=$('#linkUrl').value.trim();if(!/^https?:\/\//i.test(url)){notify('Use an http:// or https:// link','warning');return}if(items.some(i=>canon(i.url)===canon(url))){toast('Duplicate blocked. Review the existing entry first.');return}
- let linkCover=await selectedImage('linkCoverImage');
- if(!linkCover && $('#linkCoverImage')?.files?.[0]){try{linkCover=await readImageFile($('#linkCoverImage').files[0])}catch(err){return notify(err.message,'error','Cover image')}}
- const it=normalizeItemShape({id:bagpackUid('resource'),title:$('#linkTitle').value.trim()||titleFrom(url),url,canonicalUrl:canon(url),domain:domain(url),note:$('#linkNote').value.trim(),sourceLine:null,type:'resource',category:$('#linkCategory').value||suggestCategory(url),subcategory:$('#linkSubcategory').value.trim()||suggestSubcategory({category:$('#linkCategory').value,url,title:$('#linkTitle').value}),theme:$('#linkTheme').value.trim(),tags:$('#linkTags').value.split(',').map(x=>x.trim()).filter(Boolean),visibility:'private',favorite:false,pinned:false,status:($('#linkStatus')?.value||'active'),coverUrl:linkCover,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});items.push(it);
- const chosenCollection=$('#linkCollection').value;if(chosenCollection){const c=collections.find(x=>x.id===chosenCollection);if(c&&!c.itemIds.includes(it.id))c.itemIds.push(it.id);}try{await save()}catch(err){items=items.filter(x=>x.id!==it.id);return notify('Could not store image: '+err.message,'error','Storage failed')} e.target.reset();clearSelectedImage('linkCoverImage');setProfilePreview($('#linkCoverPreview'),'');$('#linkCheck').className='check-box idle';$('#linkCheck').textContent='Paste a URL to check the library.';$('#suggestionBox').classList.add('hidden');closeDialogs();renderAll();notify('Link added to your library','success','Saved');});
+$('#linkForm').addEventListener('submit',e=>{e.preventDefault();const url=$('#linkUrl').value.trim();if(!/^https?:\/\//i.test(url)){notify('Use an http:// or https:// link','warning');return}if(items.some(i=>canon(i.url)===canon(url))){toast('Duplicate blocked. Review the existing entry first.');return}
+ const it=normalizeItemShape({id:bagpackUid('resource'),title:$('#linkTitle').value.trim()||titleFrom(url),url,canonicalUrl:canon(url),domain:domain(url),note:$('#linkNote').value.trim(),sourceLine:null,type:'resource',category:$('#linkCategory').value||suggestCategory(url),subcategory:$('#linkSubcategory').value.trim()||suggestSubcategory({category:$('#linkCategory').value,url,title:$('#linkTitle').value}),theme:$('#linkTheme').value.trim(),tags:$('#linkTags').value.split(',').map(x=>x.trim()).filter(Boolean),visibility:'private',favorite:false,pinned:false,status:($('#linkStatus')?.value||'active'),coverUrl:'',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});items.push(it);
+ const chosenCollection=$('#linkCollection').value;if(chosenCollection){const c=collections.find(x=>x.id===chosenCollection);if(c&&!c.itemIds.includes(it.id))c.itemIds.push(it.id);}save();e.target.reset();$('#linkCheck').className='check-box idle';$('#linkCheck').textContent='Paste a URL to check the library.';$('#suggestionBox').classList.add('hidden');closeDialogs();renderAll();notify('Link added to your library','success','Saved');});
 let accTimer;
 $('#accountUrl').addEventListener('input',e=>{clearTimeout(accTimer);const v=e.target.value.trim();const box=$('#accountCheck'),btn=$('#saveAccountBtn');box.className='check-box idle';box.textContent='Checking…';btn.disabled=true;if(!v){box.textContent='The profile URL will be checked against the full library.';return}accTimer=setTimeout(()=>{const ex=items.filter(i=>canon(i.url)===canon(v));if(ex.length){box.className='check-box bad';box.textContent=`Already exists as ${ex[0].type} · ${ex[0].title}.`;btn.disabled=true}else{box.className='check-box good';box.textContent=`Unique profile URL confirmed against ${items.length} records.`;btn.disabled=false}},180)});
-async function readImageFile(file){
- if(!file)return '';
- if(!file.type.startsWith('image/'))throw new Error('Please choose an image file.');
- if(file.size>18*1024*1024)throw new Error('Image exceeds 18 MB. Please choose a smaller file.');
- // Compress images before writing to the local library to avoid browser storage quota errors.
- const blobUrl=URL.createObjectURL(file);
- try{
-  const img=await new Promise((resolve,reject)=>{
-   const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Image could not be decoded.'));image.src=blobUrl;
-  });
-  const scale=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight));
-  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Image processing is unavailable in this browser.');
-  ctx.drawImage(img,0,0,canvas.width,canvas.height);
-  return canvas.toDataURL('image/jpeg',0.78);
- }finally{URL.revokeObjectURL(blobUrl)}
+function readImageFile(file){
+ return new Promise((resolve,reject)=>{
+  if(!file)return resolve('');
+  if(!file.type.startsWith('image/'))return reject(new Error('Please choose an image file.'));
+  const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=()=>reject(new Error('Could not read that image.'));r.readAsDataURL(file);
+ });
 }
-function setProfilePreview(el,url){
+function setProfilePreview(el,dataUrl){
  if(!el)return;
- let img=el.querySelector('img.preview-thumb');
- if(url){
-   if(!img){img=document.createElement('img');img.className='preview-thumb';img.alt='Selected image preview';el.prepend(img)}
-   img.src=url;
-   img.hidden=false;
- }else if(img){
-   img.remove();
- }
- el.classList.toggle('has-image',!!url);
- el.setAttribute('aria-label',url?'Selected image preview':'No image selected');
+ el.style.backgroundImage=dataUrl?`url(${JSON.stringify(dataUrl)})`:'';
+ el.classList.toggle('has-image',!!dataUrl);
 }
-const pendingImageUploads=new Map();
-async function updateProfileFile(inputId,previewId){
- const input=$('#'+inputId), preview=$('#'+previewId); if(!input)return;
- const file=input.files?.[0];if(!file)return;
- const old=pendingImageUploads.get(inputId);if(old?.objectUrl)URL.revokeObjectURL(old.objectUrl);
- const state={objectUrl:URL.createObjectURL(file),promise:null,dataUrl:'',error:null};
- pendingImageUploads.set(inputId,state);
- input.dataset.image='';
- setProfilePreview(preview,state.objectUrl); // Immediate preview, even during compression.
- state.promise=readImageFile(file).then(result=>{
-   state.dataUrl=result;
-   input.dataset.image=result;
-   if(pendingImageUploads.get(inputId)===state){setProfilePreview(preview,result);if(state.objectUrl){URL.revokeObjectURL(state.objectUrl);state.objectUrl=null;}}
-   return result;
- }).catch(err=>{state.error=err;if(pendingImageUploads.get(inputId)===state){setProfilePreview(preview,'');input.value='';input.dataset.image='';notify(err.message,'error','Image upload')}throw err});
-}
-async function selectedImage(inputId){
- const input=$('#'+inputId);
- const state=pendingImageUploads.get(inputId);
- if(!state)return input?.dataset?.image||'';
- if(state.error)throw state.error;
- const result=await state.promise;
- if(input)input.dataset.image=result||input.dataset.image||'';
- return result;
-}
-function clearSelectedImage(inputId){
- const state=pendingImageUploads.get(inputId);if(state?.objectUrl)URL.revokeObjectURL(state.objectUrl);
- pendingImageUploads.delete(inputId);
- const el=$('#'+inputId);if(el){el.value='';el.dataset.image='';}
-}
-$('#accountProfileImage')?.addEventListener('change',()=>updateProfileFile('accountProfileImage','accountProfilePreview'));
-$('#editProfileImage')?.addEventListener('change',()=>updateProfileFile('editProfileImage','editProfilePreview'));
-$('#linkCoverImage')?.addEventListener('change',()=>updateProfileFile('linkCoverImage','linkCoverPreview'));
+
 $('#accountForm').addEventListener('submit',async e=>{
  e.preventDefault();const url=$('#accountUrl').value.trim();
  if(items.some(i=>canon(i.url)===canon(url)))return notify('This URL already exists.','warning');
  let profileImage='';
- try{profileImage=await selectedImage('accountProfileImage');}
+ try{profileImage=$('#accountProfileImage').dataset.dataUrl||await readImageFile($('#accountProfileImage').files?.[0]);}
  catch(err){return notify(err.message,'error','Profile image')}
  items.push({id:bagpackUid('account'),title:$('#accountPlatform').value.trim()||titleFrom(url),url,canonicalUrl:canon(url),domain:domain(url),note:[ $('#accountHandle').value.trim(), $('#accountRole').value, $('#accountNote').value.trim() ].filter(Boolean).join(' · '),type:'account',category:'Accounts',tags:[$('#accountRole').value],visibility:'private',favorite:false,pinned:false,status:'active',coverUrl:profileImage,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
- try{await save()}catch(err){items.pop();return notify('Image could not be stored: '+err.message,'error','Save failed')}e.target.reset();clearSelectedImage('accountProfileImage');setProfilePreview($('#accountProfilePreview'),'');closeDialogs();renderAll();notify('Account added successfully','success','Saved');
+ save();e.target.reset();delete $('#accountProfileImage').dataset.dataUrl;setProfilePreview($('#accountProfilePreview'),'');closeDialogs();renderAll();notify('Account added successfully','success','Saved');
 });
 $('#categoryForm').addEventListener('submit',e=>{e.preventDefault();const name=$('#categoryName').value.trim();if(categories.some(c=>c.name.toLowerCase()===name.toLowerCase()))return toast('Category already exists.');categories.push({id:bagpackUid('category'),name,description:$('#categoryDescription').value.trim()});save();e.target.reset();closeDialogs();renderAll();notify('Category created','success');});
 
@@ -746,8 +681,7 @@ document.addEventListener('click',e=>{
    $('#recordDetailsBody').innerHTML=fields.filter(([k,v])=>v).map(([k,v])=>`<div class="record-detail-row"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('');
    $('#detailEditButton').dataset.id=i.id;openDialog($('#detailsDialog'));return;
  }
- const m=e.target.closest('.manage'); if(m){const i=items.find(x=>x.id===m.dataset.id);if(!i)return;$('#editItemId').value=i.id;$('#editTitle').value=i.title||'';$('#editUrl').value=i.url||'';$('#editType').value=i.type||'resource';$('#editCategory').value=i.category||'Imported';$('#editSubcategory').value=i.subcategory||'';$('#editTheme').value=i.theme||'';$('#editStatus').value=i.status||'active';$('#editCoverUrl').value=/^https?:\/\//i.test(i.coverUrl||'')?i.coverUrl:'';$('#editTags').value=(i.tags||[]).join(', ');$('#editNote').value=i.note||'';$('#editPinned').checked=!!i.pinned;
- const editFile=$('#editProfileImage');if(editFile){clearSelectedImage('editProfileImage');editFile.dataset.image=i.coverUrl||'';}setProfilePreview($('#editProfilePreview'),i.coverUrl||'');
+ const m=e.target.closest('.manage'); if(m){const i=items.find(x=>x.id===m.dataset.id);if(!i)return;$('#editItemId').value=i.id;$('#editTitle').value=i.title||'';$('#editUrl').value=i.url||'';$('#editType').value=i.type||'resource';$('#editCategory').value=i.category||'Imported';$('#editSubcategory').value=i.subcategory||'';$('#editTheme').value=i.theme||'';$('#editStatus').value=i.status||'active';$('#editCoverUrl').value=i.coverUrl||'';$('#editTags').value=(i.tags||[]).join(', ');$('#editNote').value=i.note||'';$('#editPinned').checked=!!i.pinned;
  const ec=$('#editCollections');[...ec.options].forEach(o=>o.selected=collections.some(c=>c.id===o.value&&(c.itemIds||[]).includes(i.id)));
  openDialog($('#itemDialog'));return}
  const del=e.target.closest('[data-delete-selected]');if(del){const group=duplicateMap()[Number(del.dataset.deleteSelected)];if(!group)return;const selected=group[1].filter(i=>$(`[data-dup-select="${CSS.escape(i.id)}"]`)?.checked);if(!selected.length)return toast('Select at least one duplicate copy.');if(selected.length>=group[1].length)return toast('Keep at least one copy in the group.');if(confirm(`Remove ${selected.length} selected record${selected.length>1?'s':''}? This only changes your local site data; the source text file remains untouched.`)){const ids=new Set(selected.map(x=>x.id));items=items.filter(i=>!ids.has(i.id));collections.forEach(c=>c.itemIds=(c.itemIds||[]).filter(id=>!ids.has(id)));save();Promise.all([...ids].map(cloudDeleteResource));renderAll();notify('Selected duplicate copies removed','warning')}return}
@@ -950,16 +884,10 @@ $('#collectionForm').addEventListener('submit',e=>{
  save();e.target.reset();closeDialogs();renderAll();notify('Collection created','success');
 });
 
-$('#itemForm').addEventListener('submit',async e=>{e.preventDefault();const i=items.find(x=>x.id===$('#editItemId').value);if(!i)return;const previous={...i};const newUrl=$('#editUrl').value.trim();const collision=items.find(x=>x.id!==i.id&&canon(x.url)===canon(newUrl));if(collision)return toast('That URL would duplicate another record.');i.title=$('#editTitle').value.trim();i.url=newUrl;i.canonicalUrl=canon(newUrl);i.domain=domain(newUrl);i.type=$('#editType').value;i.category=$('#editCategory').value;i.subcategory=$('#editSubcategory').value.trim();i.theme=$('#editTheme').value.trim();i.tags=$('#editTags').value.split(',').map(x=>x.trim()).filter(Boolean);i.note=$('#editNote').value.trim();i.status=$('#editStatus').value;
- const saveBtn=$('#saveItemBtn'); const originalSaveLabel=saveBtn?saveBtn.textContent:''; if(saveBtn){saveBtn.disabled=true;saveBtn.textContent='Saving changes…';}
- let uploadedProfile='';try{uploadedProfile=await selectedImage('editProfileImage')}catch(err){if(saveBtn){saveBtn.disabled=false;saveBtn.textContent=originalSaveLabel;}return notify(err.message,'error','Image error')}
- const coverText=$('#editCoverUrl').value.trim();
- i.coverUrl=uploadedProfile||coverText||i.coverUrl||'';i.pinned=$('#editPinned').checked;i.updatedAt=new Date().toISOString();
+$('#itemForm').addEventListener('submit',e=>{e.preventDefault();const i=items.find(x=>x.id===$('#editItemId').value);if(!i)return;const newUrl=$('#editUrl').value.trim();const collision=items.find(x=>x.id!==i.id&&canon(x.url)===canon(newUrl));if(collision)return toast('That URL would duplicate another record.');i.title=$('#editTitle').value.trim();i.url=newUrl;i.canonicalUrl=canon(newUrl);i.domain=domain(newUrl);i.type=$('#editType').value;i.category=$('#editCategory').value;i.subcategory=$('#editSubcategory').value.trim();i.theme=$('#editTheme').value.trim();i.tags=$('#editTags').value.split(',').map(x=>x.trim()).filter(Boolean);i.note=$('#editNote').value.trim();i.status=$('#editStatus').value;const uploadedProfile=$('#editProfileImage')?.dataset.dataUrl||'';i.coverUrl=(i.type==='account'&&uploadedProfile)?uploadedProfile:$('#editCoverUrl').value.trim();i.pinned=$('#editPinned').checked;i.updatedAt=new Date().toISOString();
  const selected=new Set([...$('#editCollections').selectedOptions].map(o=>o.value));
  collections.forEach(c=>{c.itemIds=(c.itemIds||[]).filter(id=>id!==i.id);if(selected.has(c.id))c.itemIds.push(i.id)});
- try{await save(); clearSelectedImage('editProfileImage');}
- catch(err){Object.assign(i,previous);if(saveBtn){saveBtn.disabled=false;saveBtn.textContent=originalSaveLabel;}return notify('Could not save image: '+err.message,'error','Storage failed')}
- if(saveBtn){saveBtn.disabled=false;saveBtn.textContent=originalSaveLabel;}closeDialogs();renderAll();notify('Changes saved','success');});
+ save();closeDialogs();renderAll();notify('Changes saved','success');});
 $('#deleteItemBtn').addEventListener('click',async()=>{const i=items.find(x=>x.id===$('#editItemId').value);if(i&&confirm(`Delete "${i.title}" from Bagpack? This removes the local copy and, when signed in, the cloud copy too.`)){items=items.filter(x=>x.id!==i.id);collections.forEach(c=>c.itemIds=(c.itemIds||[]).filter(id=>id!==i.id));save();await cloudDeleteResource(i.id);closeDialogs();renderAll();notify('Record deleted','warning')}});
 
 
@@ -1086,7 +1014,7 @@ async function pushAllToSupabase(options={}){
  const resourceRows=resourceSource.map(i=>({
    id:String(i.id),title:i.title||'',url:i.url,canonical_url:canon(i.url),domain:i.domain||domain(i.url),note:i.note||'',
    type:i.type||'resource',category:i.category||'',subcategory:i.subcategory||'',theme:i.theme||'',tags:i.tags||[],
-   visibility:i.visibility||'private',favorite:!!i.favorite,pinned:!!i.pinned,status:i.status||'active',cover_url:/^data:image\//i.test(i.coverUrl||'')?'':(i.coverUrl||''),open_count:i.openCount||0,
+   visibility:i.visibility||'private',favorite:!!i.favorite,pinned:!!i.pinned,status:i.status||'active',cover_url:i.coverUrl||'',open_count:i.openCount||0,
    last_opened_at:i.lastOpenedAt||null,created_at:i.createdAt||new Date().toISOString(),updated_at:i.updatedAt||i.createdAt||new Date().toISOString()
  }));
  const categoryRows=categories.map(c=>({id:String(c.id),name:c.name,description:c.description||''}));
@@ -1116,13 +1044,11 @@ async function pullAllFromSupabase(){
    for(const r of [rr,cr,colr,jr,nr])if(r.error)throw r.error;
    if(rr.data?.length){
    const localVault=items.filter(i=>i.category==='Private Vault');
-   const localPhotos=new Map(items.filter(i=>/^data:image\//i.test(i.coverUrl||'')).map(i=>[String(i.id),i.coverUrl]));
    const cloudItems=rr.data.map(r=>normalizeItemShape({
      id:r.id,title:r.title,url:r.url,canonicalUrl:r.canonical_url,domain:r.domain,note:r.note,type:r.type,category:r.category,
      subcategory:r.subcategory,theme:r.theme,tags:r.tags||[],visibility:r.visibility,favorite:r.favorite,pinned:r.pinned,status:r.status||'active',coverUrl:r.cover_url||'',
      openCount:r.open_count,lastOpenedAt:r.last_opened_at,createdAt:r.created_at,updatedAt:r.updated_at
    }));
-   cloudItems.forEach(i=>{if(localPhotos.has(String(i.id)))i.coverUrl=localPhotos.get(String(i.id));});
    const keepVault=localStorage.getItem(BAGPACK_CONFIG.STORAGE.vaultLocalOnly)!=='0';
    items=keepVault?[...cloudItems.filter(i=>i.category!=='Private Vault'),...localVault]:cloudItems;
    }
@@ -1244,9 +1170,9 @@ function setupMotion(){
   }
 }
 
-const repairedAtStartup=assignMissingCategories(items);const subcategoryRepaired=fillMissingSubcategories(items);
+const repairedAtStartup=assignMissingCategories(items);const subcategoryRepaired=fillMissingSubcategories(items);if(repairedAtStartup||subcategoryRepaired)save();
 renderAll();
 initStatusPickers();
 setupMotion();
-hydrationPromise=hydrateDatabase().then(async()=>{if(repairedAtStartup||subcategoryRepaired)cacheLightweightState();}).catch(err=>{dataHydrated=true;notify('Could not load saved images: '+err.message,'error','Storage')});
+hydrateDatabase();
 })();
