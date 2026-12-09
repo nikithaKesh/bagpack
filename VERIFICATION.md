@@ -15,3 +15,8 @@
 - **runtime_browser**: NOT VERIFIED: Chromium navigation blocked by environment policy
 
 No user records were deleted, changed, or migrated during this UI pass.
+
+## Quiet UI update
+- JavaScript syntax checks passed for app.js, secure-vault.js and sw.js.
+- Browser smoke test attempted, but Chromium navigation to the local test server was blocked by the runtime policy. No visual or end-to-end verification claimed.
+- Existing storage keys, encryption, and JSON import logic retained. No private import data added to the archive.

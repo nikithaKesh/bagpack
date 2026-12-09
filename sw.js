@@ -1,4 +1,4 @@
-const VERSION='bagpack-v12-secure-json';
+const VERSION='bagpack-v13-quiet-ui';
 const APP_CACHE=`${VERSION}-app`;
 const PREVIEW_CACHE=`${VERSION}-previews`;
 const APP_SHELL=[
