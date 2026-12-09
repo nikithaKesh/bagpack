@@ -1,4 +1,4 @@
-const VERSION='bagpack-v10-secure';
+const VERSION='bagpack-v11-secure-nav';
 const APP_CACHE=`${VERSION}-app`;
 const PREVIEW_CACHE=`${VERSION}-previews`;
 const APP_SHELL=[
