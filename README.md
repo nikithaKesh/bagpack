@@ -265,3 +265,6 @@ Important: the 642 seeded URL records are not inserted into Supabase until an au
 
 ## Reference redesign (v14)
 See [REDESIGN-NOTES.md](REDESIGN-NOTES.md) for launch/upgrade steps, implemented changes, and testing limitations. This section supersedes older setup and appearance instructions in this README where they conflict.
+
+## V15 reference fidelity
+See [REFERENCE-MATCH-V15.md](REFERENCE-MATCH-V15.md) and [VERIFICATION.md](VERIFICATION.md) for the latest changes and test limitations.

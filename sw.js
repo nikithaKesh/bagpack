@@ -1,8 +1,8 @@
-const VERSION='bagpack-v14-reference-workspace';
+const VERSION='bagpack-v15-reference-exact';
 const APP_CACHE=`${VERSION}-app`;
 const PREVIEW_CACHE=`${VERSION}-previews`;
 const APP_SHELL=[
-  './','./index.html','./styles.css','./app.js','./seed-data.js',
+  './','./index.html','./styles.css','./reference-v15.css','./app.js','./seed-data.js',
   './js/secure-vault.js','./subcategory-rules.js','./js/config.js','./js/security.js','./js/ui.js','./js/pwa.js',
   './manifest.webmanifest','./favicon.ico','./favicon-32.png','./favicon-16.png','./icon-192.png','./icon-512.png'
 ];

@@ -11,7 +11,7 @@
       resetBackup: 'bagpack-reset-backup',
       lastCloudSync: 'bagpack-last-cloud-sync'
     }),
-    PAGE_SIZE: 48
+    PAGE_SIZE: 8
   });
   window.bagpackUid = (prefix='id') => {
     const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
