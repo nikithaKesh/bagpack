@@ -23,8 +23,8 @@
 
     const refresh=()=>{
       const current=select.options[select.selectedIndex];
-      trigger.innerHTML=`<span>${current?.textContent||'Select'}</span>${icon('chevron-down')}`;
-      menu.innerHTML=[...select.options].map(o=>`<button type="button" role="option" aria-selected="${o.selected}" class="select-ui-option ${o.selected?'active':''}" data-value="${encodeURIComponent(o.value)}">${o.textContent}</button>`).join('');
+      trigger.innerHTML=`<span></span>${icon('chevron-down')}`;trigger.firstChild.textContent=current?.textContent||'Select';
+      menu.innerHTML=[...select.options].map(o=>`<button type="button" role="option" aria-selected="${o.selected}" class="select-ui-option ${o.selected?'active':''}" data-value="${encodeURIComponent(o.value)}">${o.textContent.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;', '"':'&quot;',"'":'&#39;'}[c]))}</button>`).join('');
     };
     select._bagpackRefresh=refresh;
     trigger.addEventListener('click',()=>{
@@ -48,7 +48,7 @@
     if(!e.target.closest('.select-ui'))$$('.select-ui-menu').forEach(m=>m.classList.add('hidden'));
   });
   document.addEventListener('DOMContentLoaded',()=>{
-    applyTheme(localStorage.getItem(C.STORAGE.theme)||'dark');
+    applyTheme(localStorage.getItem(C.STORAGE.theme)||'light');
     $('#themeToggleBtn')?.addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
     refreshSelects();
   });

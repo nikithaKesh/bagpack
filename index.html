@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <title>Bagpack</title>
   <meta name="description" content="Bagpack — your private internet library, notes workspace, and digital identity hub.">
-  <meta name="theme-color" content="#090A0C">
+  <meta name="theme-color" content="#f5f6fc">
 
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link rel="stylesheet" href="styles.css">
   <script>
-    (()=>{try{const t=localStorage.getItem('bagpack-theme')||'dark';document.documentElement.dataset.theme=t;}catch{document.documentElement.dataset.theme='dark';}})();
+    (()=>{try{const t=localStorage.getItem('bagpack-theme')||'light';document.documentElement.dataset.theme=t;}catch{document.documentElement.dataset.theme='light';}})();
   </script>
 </head>
 <body>
@@ -142,47 +142,11 @@
       </header>
 
       <section class="view active" id="view-overview">
-        <div class="hero">
-          <div>
-            <p class="eyebrow">BAGPACK / PRIVATE INTERNET WORKSPACE</p>
-            <h1>Your internet, packed<br><em>into one calm system.</em></h1>
-            <p class="hero-copy">A private library for links, accounts, notes, references, active tools, and everything worth keeping.</p>
-          </div>
-          <div class="hero-system" aria-hidden="true"><div class="system-card sc-a">Library</div><div class="system-card sc-b">Notes</div><div class="system-card sc-c">Workbench</div><div class="system-line"></div></div></div>
-
-        <div class="stats">
-          <article><span>Resources</span><strong id="statResources">0</strong><small>saved entries</small></article>
-          <article><span>Accounts</span><strong id="statAccounts">0</strong><small>official profiles</small></article>
-          <article><span>Duplicate groups</span><strong id="statDupes">0</strong><small>waiting for review</small></article>
-          <article><span>Categories</span><strong id="statCategories">0</strong><small>available buckets</small></article>
-        </div>
-
-        <div class="split">
-          <section class="panel">
-            <div class="section-head"><div><p class="eyebrow">RECENT</p><h2>Latest additions</h2></div><button class="text-btn" data-jump="library">View library</button></div>
-            <div class="compact-list" id="recentList"></div>
-          </section>
-
-          <section class="panel accent-panel">
-            <div class="section-head"><div><p class="eyebrow">MAINTENANCE</p><h2>Library health</h2></div><span class="score" id="healthScoreBig">—</span></div>
-            <div id="healthChecks" class="health-checks"></div>
-            <button class="secondary wide" data-jump="duplicates">Review duplicate groups</button>
-          </section>
-        </div>
-        <div class="home-workspace">
-          <section class="panel home-panel" aria-label="Quick actions">
-            <div class="section-head"><div><p class="eyebrow">DO SOMETHING</p><h2>Quick actions</h2></div></div>
-            <div class="home-actions">
-              <button type="button" data-home-action="link"><svg class="icon"><use href="#i-plus"></use></svg><span>Save a link</span></button>
-              <button type="button" data-home-action="bulk"><svg class="icon"><use href="#i-upload"></use></svg><span>Bulk import</span></button>
-              <button type="button" data-jump="notes"><svg class="icon"><use href="#i-note"></use></svg><span>Open notes</span></button>
-              <button type="button" data-jump="duplicates"><svg class="icon"><use href="#i-copy"></use></svg><span>Review duplicates</span></button>
-            </div>
-          </section>
-          <section class="panel home-panel"><div class="section-head"><div><p class="eyebrow">ORGANIZATION</p><h2>Category overview</h2></div><button class="text-btn" data-jump="categories">All categories</button></div><div id="homeCategories" class="home-category-list"></div></section>
-          <section class="panel home-panel"><div class="section-head"><div><p class="eyebrow">LIBRARY INSIGHTS</p><h2>Needs attention</h2></div></div><div id="homeAttention" class="home-attention"></div></section>
-          <section class="panel home-panel"><div class="section-head"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>Ready to use</h2></div></div><div id="homeWork" class="home-attention"></div></section>
-        </div>
+        <div class="dashboard-intro"><div><div class="dashboard-meta"><span id="dashDb">LOCAL WORKSPACE</span> <span id="dashDate"></span></div><h1>Your internet,<br>packed with intent.</h1></div><div class="quick-capture"><form id="quickCapture"><span>ϟ</span><input id="quickValue" placeholder="Paste a URL, snippet, or quick task…" required><button class="primary">Save</button></form><div><small>Saves directly to your local workspace</small><button class="text-btn" id="quickNote">+ Note</button><button class="text-btn" id="quickCollection">+ Collection</button></div></div></div>
+        <div class="hidden" aria-hidden="true"><span id="statResources"></span><span id="statAccounts"></span><span id="statDupes"></span><span id="statCategories"></span></div>
+        <div class="dash-grid dash-top"><section class="panel dash-pinned"><div class="section-head"><div><p class="eyebrow">DAILY LAUNCHPAD</p><h2>Pinned work &amp; references</h2></div><button class="secondary" data-jump="collections">All collections →</button></div><div id="dashPins" class="dash-pins"></div></section><section class="panel dash-health"><div class="section-head"><div><p class="eyebrow">WORKSPACE HEALTH</p><h2 id="healthScoreBig">—</h2></div><span id="dashIssues" class="dash-issues"></span></div><div class="dash-health-body"><div class="health-ring" id="dashRing"><strong id="dashRatio"></strong></div><div id="healthChecks" class="health-checks"></div></div><div class="dash-health-actions"><button class="primary" id="dashResolve" data-jump="duplicates">Resolve duplicates</button><button class="secondary" data-jump="duplicates">Audit</button></div></section></div>
+        <div class="dash-grid dash-middle"><section class="panel"><div class="section-head"><div><p class="eyebrow">NOTES &amp; LISTS</p><h2 id="dashTaskTitle">Weekly work checklist</h2></div><span id="dashTaskCount" class="mint-chip"></span></div><div id="dashTasks"></div><div class="dash-footer"><button class="text-btn" data-jump="notes">Open full Notes &amp; to-do workspace</button><small id="dashNoteCount"></small></div></section><section class="panel"><div class="section-head"><div><p class="eyebrow">ACTIVITY STREAM</p><h2>Latest additions</h2></div><div class="segmented" id="dashActivity"><button class="chip active" data-activity="all">All</button><button class="chip" data-activity="account">Accounts</button><button class="chip" data-activity="resource">Links</button></div></div><div class="compact-list" id="recentList"></div><div class="dash-footer"><small id="dashRecentMeta"></small><button class="text-btn" data-jump="library">Browse resources</button></div></section></div>
+        <div class="dash-grid dash-top"><section class="panel"><div class="section-head"><div><p class="eyebrow">KNOWLEDGE MAP</p><h2>Library composition</h2></div><button class="text-btn" data-jump="categories">All categories</button></div><div id="homeCategories"></div></section><section class="panel"><div class="section-head"><h2>Secure records</h2><span class="mint-chip">Local vault</span></div><div class="dash-secure"><button data-secure-jump="passwords" class="secondary">Passwords</button><button data-secure-jump="cards" class="secondary">Bank cards</button><button data-secure-jump="documents" class="secondary">IDs</button><button data-secure-jump="recovery" class="secondary">Passkeys</button></div></section></div>
       </section>
 
       <section class="view" id="view-library">
@@ -196,7 +160,7 @@
             <input id="backupFileInput" type="file" accept=".json,application/json" hidden>
             <button class="secondary" id="clearLibraryFilters"><svg class="icon"><use href="#i-refresh"></use></svg><span>Reset filters</span></button></div>
         </div>
-        <div class="library-controlbar">
+        <div class="library-controls-shell"><div class="library-controlbar">
           <div class="filter-search"><svg class="icon"><use href="#i-search"></use></svg><input id="librarySearch" type="search" placeholder="Search title, domain, tags, notes…"></div>
           <select id="libraryCategory"><option value="all">All categories</option></select>
           <select id="libraryType"><option value="all">All types</option><option value="resource">Resources</option><option value="account">Accounts</option></select>
@@ -224,7 +188,7 @@
             <button class="chip" data-density="compact"><svg class="icon"><use href="#i-library"></use></svg><span>Compact</span></button>
           </div>
         </div>
-        <div class="card-grid" id="libraryGrid"></div>
+        </div><div class="card-grid" id="libraryGrid"></div>
         <div id="libraryPagination" class="pagination" aria-label="Library pagination"></div>
       </section>
 
@@ -239,7 +203,7 @@
       <section class="view" id="view-collections">
         <div class="page-head">
           <div><p class="eyebrow">PURPOSE-BASED GROUPS</p><h1>Collections</h1><p>Group resources by why you saved them: Portfolio Inspiration, Game Ideas, Tools to Try, and more.</p></div>
-          <button id="newCollectionBtn" class="secondary">New collection</button>
+          <button id="newCollectionBtn" class="primary">New collection</button>
         </div>
         <div id="collectionGrid" class="collection-grid"></div>
       </section>
@@ -267,15 +231,15 @@
       <section class="view" id="view-secure"><div class="page-head"><div><p class="eyebrow">ENCRYPTED LOCAL VAULT</p><h1>Secure Records</h1><p>Manage accounts, cards, documents, passwords and security tasks.</p></div></div><div id="secureVault"></div></section>
       <section class="view" id="view-notes">
         <div class="page-head compact-head">
-          <div><p class="eyebrow">WRITING SPACE</p><h1>Notes</h1><p>Write, paste, collect snippets, or bulk-import text and Markdown files.</p></div>
+          <div><p class="eyebrow">WRITING SPACE</p><h1>Notes &amp; to-do lists</h1><p>Write, paste, collect snippets, manage to-do lists, or bulk-import text and Markdown files.</p></div>
           <div class="page-head-actions">
             <button class="secondary" id="importNotesBtn"><svg class="icon"><use href="#i-upload"></use></svg><span>Import files</span></button>
-            <button class="primary" id="newNoteBtn"><svg class="icon"><use href="#i-plus"></use></svg><span>New note</span></button>
+            <button class="secondary mint-button" id="newTodoBtn">+ New to-do list</button><button class="primary" id="newNoteBtn"><svg class="icon"><use href="#i-plus"></use></svg><span>New note</span></button>
             <input id="noteFileInput" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" multiple hidden>
           </div>
         </div>
         <div class="notes-workspace">
-          <aside class="notes-list-panel">
+          <aside class="notes-list-panel"><div class="segmented note-kind-filter" id="noteKindFilter"><button class="chip active" data-kind="all">All</button><button class="chip" data-kind="note">Notes</button><button class="chip" data-kind="todo">To-do lists</button></div>
             <div class="notes-search"><svg class="icon"><use href="#i-search"></use></svg><input id="notesSearch" type="search" placeholder="Search notes…"></div>
             <div class="note-color-filter" id="noteColorFilter">
               <button class="note-filter-dot active" data-note-color="all" aria-label="All notes"></button>
@@ -290,7 +254,7 @@
           </aside>
           <section class="note-editor-panel">
             <div id="noteEmpty" class="empty-state"><strong>Select a note</strong><span>Or create a new note to start writing.</span></div>
-            <div id="noteEditor" class="note-editor hidden">
+            <div id="todoEditor" class="todo-editor hidden"><div class="todo-top"><span class="mint-chip">☑ To-do list</span><small id="todoUpdated"></small><button id="clearCompleted" class="secondary">Clear completed</button></div><input id="todoTitle" class="note-title-input" placeholder="List title"><div class="todo-progress"><div><span id="todoProgressBar"></span></div><small id="todoProgressText"></small></div><form id="todoAdd"><input id="todoText" placeholder="Add a task and press Enter…" required><select id="todoTag" class="status-native"><option>Work</option><option>Personal</option><option>Cleanup</option><option>Security</option><option>High</option><option>Other</option></select><button class="primary">Add task</button></form><div id="todoRows"></div><div class="todo-footer"><label>Color <select id="todoColor" class="status-native"><option value="slate">Slate</option><option value="blue">Blue</option><option value="violet">Violet</option><option value="amber">Amber</option><option value="green">Green</option><option value="rose">Rose</option></select></label><button id="todoPin" class="secondary">Pin list</button><button id="todoDelete" class="secondary">Delete list</button></div></div><div id="noteEditor" class="note-editor hidden">
               <div class="note-editor-top">
                 <input id="noteTitle" class="note-title-input" placeholder="Untitled note">
                 <div class="note-editor-actions">
@@ -585,6 +549,8 @@
       <div class="dialog-actions"><button type="button" id="deleteItemBtn" class="danger">Delete…</button><span class="spacer"></span><button type="button" class="secondary close-dialog icon-cancel" aria-label="Cancel and close"><svg class="icon"><use href="#i-close"></use></svg></button><button type="submit" class="primary">Save changes</button></div>
     </form>
   </dialog>
+  <dialog id="collectionManageDialog"><form id="collectionManageForm"><div class="section-head"><h2 id="collectionManageTitle">Manage collection</h2><button type="button" class="icon-btn close-dialog" aria-label="Close">×</button></div><label>Name<input id="collectionManageName" required></label><label>Description<textarea id="collectionManageDescription"></textarea></label><label>Search library<input id="collectionFind" type="search" placeholder="Search resources…"></label><div id="collectionChoices"></div><div class="dialog-actions"><button type="button" class="danger" id="collectionDelete">Delete collection</button><span class="spacer"></span><button class="primary">Save collection</button></div></form></dialog>
+  <dialog id="pinManageDialog"><form id="pinManageForm"><div class="section-head"><h2>Pin from Library</h2><button type="button" class="icon-btn close-dialog" aria-label="Close">×</button></div><label>Search<input id="pinFind" type="search" placeholder="Find resources or accounts…"></label><div id="pinChoices"></div><div class="dialog-actions"><button class="primary">Save pins</button></div></form></dialog>
   <div id="notificationCenter" class="notification-center" aria-live="polite" aria-atomic="false"></div>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js" crossorigin="anonymous"></script>
@@ -595,7 +561,7 @@
   <script src="seed-data.js"></script>
   <script src="subcategory-rules.js"></script>
   <script src="app.js"></script>
-  <script src="js/backup.js"></script>
+  
   <script src="js/ui.js"></script>
   <script src="js/pwa.js"></script>
   <script src="js/secure-vault.js"></script>

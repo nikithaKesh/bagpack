@@ -262,3 +262,6 @@ Important: the 642 seeded URL records are not inserted into Supabase until an au
 - Home adds Quick Actions, Category Overview, Needs Attention, and Workspace dashboards.
 - Duplicate review adds search, responsive comparison groups and a stronger empty state; manual deletion safety remains unchanged.
 - Files: `subcategory-rules.js` and `SUBCATEGORY_AUDIT.json`.
+
+## Reference redesign (v14)
+See [REDESIGN-NOTES.md](REDESIGN-NOTES.md) for launch/upgrade steps, implemented changes, and testing limitations. This section supersedes older setup and appearance instructions in this README where they conflict.

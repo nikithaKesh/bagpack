@@ -4,8 +4,8 @@
   "description": "Private internet library, accounts, collections and notes.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#090A0C",
-  "theme_color": "#090A0C",
+  "background_color": "#f5f6fc",
+  "theme_color": "#f5f6fc",
   "icons": [
     {
       "src": "icon-192.png",

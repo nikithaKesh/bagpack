@@ -1,9 +1,9 @@
-const VERSION='bagpack-v13-quiet-ui';
+const VERSION='bagpack-v14-reference-workspace';
 const APP_CACHE=`${VERSION}-app`;
 const PREVIEW_CACHE=`${VERSION}-previews`;
 const APP_SHELL=[
   './','./index.html','./styles.css','./app.js','./seed-data.js',
-  './js/secure-vault.js','./subcategory-rules.js','./js/config.js','./js/security.js','./js/backup.js','./js/ui.js','./js/pwa.js',
+  './js/secure-vault.js','./subcategory-rules.js','./js/config.js','./js/security.js','./js/ui.js','./js/pwa.js',
   './manifest.webmanifest','./favicon.ico','./favicon-32.png','./favicon-16.png','./icon-192.png','./icon-512.png'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(APP_CACHE).then(c=>c.addAll(APP_SHELL)).then(()=>self.skipWaiting())));
